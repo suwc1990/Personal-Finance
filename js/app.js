@@ -318,7 +318,7 @@
     catSel.innerHTML = `<option value="">All Categories</option>` +
       state.categories.map((c) => `<option value="${c.id}">${c.icon || ""} ${c.name}</option>`).join("");
     const accSel = document.getElementById("filter-account");
-    accSel.innerHTML = `<option value="">All Accounts</option>` +
+    accSel.innerHTML = `<option value="">All Payment Methods</option>` +
       state.accounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
   }
 
@@ -343,11 +343,25 @@
     }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   }
 
+  function renderTxnSummary(list) {
+    const income = list.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+    const expense = list.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+    const variance = income - expense;
+    const varianceCls = variance >= 0 ? "variance-pos" : "variance-neg";
+    document.getElementById("txn-summary-cards").innerHTML = `
+      <div class="stat-card income"><div class="label">Total Income</div><div class="value">${fmtMoney(income)}</div></div>
+      <div class="stat-card expense"><div class="label">Total Expense</div><div class="value">${fmtMoney(expense)}</div></div>
+      <div class="stat-card ${varianceCls}"><div class="label">Variance (Income − Expense)</div><div class="value">${fmtMoney(variance)}</div></div>
+    `;
+  }
+
   function renderTransactions() {
     populateFilterSelects();
     const list = getFilteredTransactions();
     const body = document.getElementById("txn-table-body");
     const empty = document.getElementById("txn-empty");
+
+    renderTxnSummary(list);
 
     if (list.length === 0) {
       body.innerHTML = "";
