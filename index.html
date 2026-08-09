@@ -81,7 +81,7 @@
           <option value="">All Categories</option>
         </select>
         <select id="filter-account">
-          <option value="">All Accounts</option>
+          <option value="">All Payment Methods</option>
         </select>
         <input type="month" id="filter-month">
         <button class="btn-ghost" id="filter-clear">Clear</button>
@@ -91,7 +91,7 @@
         <table class="txn-table">
           <thead>
             <tr>
-              <th>Date</th><th>Category</th><th>Description</th><th>Account</th><th class="right">Amount</th><th></th>
+              <th>Date</th><th>Category</th><th>Description</th><th>Payment Method</th><th class="right">Amount</th><th></th>
             </tr>
           </thead>
           <tbody id="txn-table-body"></tbody>
@@ -159,6 +159,7 @@
         <div class="settings-row">
           <label>Currency</label>
           <select id="set-currency">
+            <option value="฿">฿ THB</option>
             <option value="$">$ USD</option>
             <option value="£">£ GBP</option>
             <option value="€">€ EUR</option>
@@ -184,9 +185,10 @@
       </div>
 
       <div class="card">
-        <h3>Accounts</h3>
+        <h3>Payment Methods</h3>
+        <p class="hint">Cards and cash sources you can select when adding a transaction.</p>
         <div id="accounts-list" class="accounts-list"></div>
-        <button class="btn-ghost" id="btn-add-account">＋ Add Account</button>
+        <button class="btn-ghost" id="btn-add-account">＋ Add Payment Method</button>
       </div>
 
       <div class="card">
@@ -230,7 +232,7 @@
         <select id="txn-category" required></select>
       </div>
       <div class="form-row">
-        <label>Account</label>
+        <label>Payment Method</label>
         <select id="txn-account"></select>
       </div>
       <div class="form-row">
@@ -238,7 +240,7 @@
         <input type="text" id="txn-desc" placeholder="e.g. Groceries at Trader Joe's">
       </div>
       <div class="form-row checkbox-row">
-        <label><input type="checkbox" id="txn-recurring"> Repeats monthly</label>
+        <label><input type="checkbox" id="txn-recurring"> ↻ Carry forward to next month (copy this to next month too)</label>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-danger" id="btn-delete-txn" style="display:none">Delete</button>
@@ -306,18 +308,18 @@
   </div>
 </div>
 
-<!-- Modal: Add/Edit Account -->
+<!-- Modal: Add/Edit Payment Method -->
 <div class="modal-overlay" id="modal-account">
   <div class="modal">
     <div class="modal-header">
-      <h2>Add Account</h2>
+      <h2>Add Payment Method</h2>
       <button class="modal-close" data-close="modal-account">✕</button>
     </div>
     <form id="account-form">
       <input type="hidden" id="account-id">
       <div class="form-row">
         <label>Name</label>
-        <input type="text" id="account-name" required placeholder="e.g. Checking">
+        <input type="text" id="account-name" required placeholder="e.g. UOB Grab">
       </div>
       <div class="form-row">
         <label>Starting balance</label>
@@ -325,7 +327,7 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-danger" id="btn-delete-account" style="display:none">Delete</button>
-        <button type="submit" class="btn-primary">Save Account</button>
+        <button type="submit" class="btn-primary">Save Payment Method</button>
       </div>
     </form>
   </div>

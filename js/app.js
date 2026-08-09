@@ -37,16 +37,26 @@
     return new Date().toISOString().slice(0, 10);
   }
 
+  const DEFAULT_PAYMENT_METHODS = ["UOB Grab", "T1", "First Choice", "PromptPay / Cash"];
+
   function defaultData() {
     const cats = DEFAULT_CATEGORIES.map((c) => ({ id: uid(), ...c }));
     return {
       version: 1,
-      settings: { currency: "$", monthStart: "1", theme: "purple" },
-      accounts: [{ id: uid(), name: "Cash", balance: 0 }],
+      settings: { currency: "฿", monthStart: "1", theme: "purple" },
+      accounts: DEFAULT_PAYMENT_METHODS.map((name) => ({ id: uid(), name, balance: 0 })),
       categories: cats,
       budgets: [],
       transactions: []
     };
+  }
+
+  function ensureDefaultPaymentMethods(data) {
+    DEFAULT_PAYMENT_METHODS.forEach((name) => {
+      if (!data.accounts.some((a) => a.name === name)) {
+        data.accounts.push({ id: uid(), name, balance: 0 });
+      }
+    });
   }
 
   function load() {
@@ -55,6 +65,7 @@
       if (!raw) return defaultData();
       const parsed = JSON.parse(raw);
       if (!parsed.categories || !parsed.transactions) return defaultData();
+      ensureDefaultPaymentMethods(parsed);
       return parsed;
     } catch (e) {
       console.error("Failed to load data, resetting.", e);
@@ -92,6 +103,17 @@
 
   function txnMonthKey(txn) {
     return txn.date.slice(0, 7);
+  }
+
+  // Shifts a "YYYY-MM-DD" date one calendar month forward, clamping to the
+  // target month's last day (e.g. Jan 31 -> Feb 28/29).
+  function addOneMonthDate(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    let ny = y, nm = m + 1;
+    if (nm > 12) { nm = 1; ny = y + 1; }
+    const lastDay = new Date(ny, nm, 0).getDate();
+    const day = Math.min(d, lastDay);
+    return ny + "-" + String(nm).padStart(2, "0") + "-" + String(day).padStart(2, "0");
   }
 
   function showToast(msg) {
@@ -204,7 +226,7 @@
         <div class="txn-row-left">
           <div class="cat-swatch" style="background:${c.color}">${c.icon || ""}</div>
           <div>
-            <div class="txn-row-desc">${escapeHtml(t.description || c.name)}</div>
+            <div class="txn-row-desc">${t.carriedFrom ? '<span title="Carried forward from last month">↻</span> ' : ""}${escapeHtml(t.description || c.name)}</div>
             <div class="txn-row-date">${t.date} · ${c.name}</div>
           </div>
         </div>
@@ -343,7 +365,7 @@
         <tr data-id="${t.id}">
           <td>${t.date}</td>
           <td><span class="cat-chip" style="background:${c.color}">${c.icon || ""} ${escapeHtml(c.name)}</span></td>
-          <td>${escapeHtml(t.description || "")}</td>
+          <td>${t.carriedFrom ? '<span title="Carried forward from last month">↻</span> ' : ""}${escapeHtml(t.description || "")}</td>
           <td>${a ? escapeHtml(a.name) : ""}</td>
           <td class="right ${cls}">${sign}${fmtMoney(Math.abs(t.amount))}</td>
           <td></td>
@@ -432,8 +454,20 @@
       Object.assign(t, data);
       showToast("Transaction updated");
     } else {
-      state.transactions.push({ id: uid(), ...data });
-      showToast("Transaction added");
+      const newTxn = { id: uid(), ...data };
+      state.transactions.push(newTxn);
+      if (data.recurring) {
+        state.transactions.push({
+          id: uid(),
+          ...data,
+          date: addOneMonthDate(data.date),
+          recurring: false,
+          carriedFrom: newTxn.id
+        });
+        showToast("Transaction added — copied to next month too");
+      } else {
+        showToast("Transaction added");
+      }
     }
     save();
     closeModal("modal-txn");
