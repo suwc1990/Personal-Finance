@@ -109,6 +109,8 @@ body {
 }
 .view-header h1 { margin: 0; font-size: 26px; }
 
+.header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
 .month-picker {
   display: flex;
   align-items: center;

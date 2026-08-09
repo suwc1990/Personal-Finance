@@ -59,6 +59,15 @@
     });
   }
 
+  // Older saves stored one global budget per category with no month.
+  // Treat those as belonging to the current month so they aren't lost.
+  function ensureBudgetMonths(data) {
+    const mk = monthKey(new Date());
+    data.budgets.forEach((b) => {
+      if (!b.month) b.month = mk;
+    });
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -66,6 +75,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed.categories || !parsed.transactions) return defaultData();
       ensureDefaultPaymentMethods(parsed);
+      ensureBudgetMonths(parsed);
       return parsed;
     } catch (e) {
       console.error("Failed to load data, resetting.", e);
@@ -164,9 +174,10 @@
     });
   });
 
-  // ---------- Dashboard month state ----------
+  // ---------- Dashboard / Reports / Budgets month state ----------
   let dashMonth = new Date();
   let repMonth = new Date();
+  let budgetMonth = new Date();
 
   document.getElementById("dash-prev-month").addEventListener("click", () => {
     dashMonth.setMonth(dashMonth.getMonth() - 1);
@@ -183,6 +194,14 @@
   document.getElementById("rep-next-month").addEventListener("click", () => {
     repMonth.setMonth(repMonth.getMonth() + 1);
     renderReports();
+  });
+  document.getElementById("budget-prev-month").addEventListener("click", () => {
+    budgetMonth.setMonth(budgetMonth.getMonth() - 1);
+    renderBudgets();
+  });
+  document.getElementById("budget-next-month").addEventListener("click", () => {
+    budgetMonth.setMonth(budgetMonth.getMonth() + 1);
+    renderBudgets();
   });
 
   // ============================================================
@@ -236,11 +255,12 @@
   }
 
   function renderBudgetList(container, mk, compact) {
-    if (state.budgets.length === 0) {
-      container.innerHTML = `<p class="budget-empty">No budgets set yet. Go to Budgets to add one.</p>`;
+    const monthBudgets = state.budgets.filter((b) => b.month === mk);
+    if (monthBudgets.length === 0) {
+      container.innerHTML = `<p class="budget-empty">No budgets set for this month. Go to Budgets to add one.</p>`;
       return;
     }
-    const items = state.budgets.map((b) => {
+    const items = monthBudgets.map((b) => {
       const c = catById(b.categoryId);
       if (!c) return "";
       const spent = state.transactions
@@ -259,7 +279,7 @@
         </div>
       `;
     }).join("");
-    container.innerHTML = items || `<p class="budget-empty">No budgets set yet.</p>`;
+    container.innerHTML = items || `<p class="budget-empty">No budgets set for this month.</p>`;
   }
 
   // Simple SVG donut chart
@@ -506,13 +526,16 @@
   // BUDGETS
   // ============================================================
   function renderBudgets() {
-    const mk = monthKey(new Date());
+    document.getElementById("budget-month-label").textContent = monthLabel(budgetMonth);
+    const mk = monthKey(budgetMonth);
     const container = document.getElementById("budgets-list");
-    if (state.budgets.length === 0) {
-      container.innerHTML = `<p class="empty-state">No budgets yet. Click "Set Budget" to add your first one.</p>`;
+    const monthBudgets = state.budgets.filter((b) => b.month === mk);
+
+    if (monthBudgets.length === 0) {
+      container.innerHTML = `<p class="empty-state">No budgets set for ${monthLabel(budgetMonth)} yet. Click "Set Budget" to add one, or copy last month's budgets over.</p>`;
       return;
     }
-    container.innerHTML = state.budgets.map((b) => {
+    container.innerHTML = monthBudgets.map((b) => {
       const c = catById(b.categoryId);
       if (!c) return "";
       const spent = state.transactions
@@ -540,14 +563,18 @@
     const form = document.getElementById("budget-form");
     form.reset();
     populateCategorySelect(document.getElementById("budget-category"), "expense");
+    const mk = monthKey(budgetMonth);
+    document.getElementById("budget-modal-month").textContent = "For " + monthLabel(budgetMonth);
 
     if (id) {
       const b = state.budgets.find((x) => x.id === id);
+      document.getElementById("budget-modal-title").textContent = "Edit Budget";
       document.getElementById("budget-id").value = b.id;
       document.getElementById("budget-category").value = b.categoryId;
       document.getElementById("budget-amount").value = b.amount;
       document.getElementById("btn-delete-budget").style.display = "inline-block";
     } else {
+      document.getElementById("budget-modal-title").textContent = "Set Budget";
       document.getElementById("budget-id").value = "";
       document.getElementById("btn-delete-budget").style.display = "none";
     }
@@ -562,15 +589,16 @@
     const categoryId = document.getElementById("budget-category").value;
     const amount = parseFloat(document.getElementById("budget-amount").value);
     if (isNaN(amount) || amount <= 0) return;
+    const mk = monthKey(budgetMonth);
 
-    const existing = state.budgets.find((b) => b.categoryId === categoryId && b.id !== id);
+    const existing = state.budgets.find((b) => b.categoryId === categoryId && b.month === mk && b.id !== id);
     if (existing) {
       existing.amount = amount;
     } else if (id) {
       const b = state.budgets.find((x) => x.id === id);
       Object.assign(b, { categoryId, amount });
     } else {
-      state.budgets.push({ id: uid(), categoryId, amount });
+      state.budgets.push({ id: uid(), categoryId, amount, month: mk });
     }
     save();
     closeModal("modal-budget");
@@ -584,6 +612,29 @@
     save();
     closeModal("modal-budget");
     showToast("Budget deleted");
+    refreshCurrentView();
+  });
+
+  document.getElementById("btn-copy-budget-next").addEventListener("click", () => {
+    const mk = monthKey(budgetMonth);
+    const nextDate = new Date(budgetMonth);
+    nextDate.setMonth(nextDate.getMonth() + 1);
+    const nmk = monthKey(nextDate);
+
+    const sourceBudgets = state.budgets.filter((b) => b.month === mk);
+    if (sourceBudgets.length === 0) {
+      showToast("No budgets this month to copy");
+      return;
+    }
+    let copied = 0, skipped = 0;
+    sourceBudgets.forEach((b) => {
+      const already = state.budgets.some((x) => x.categoryId === b.categoryId && x.month === nmk);
+      if (already) { skipped++; return; }
+      state.budgets.push({ id: uid(), categoryId: b.categoryId, amount: b.amount, month: nmk });
+      copied++;
+    });
+    save();
+    showToast(`Copied ${copied} budget${copied === 1 ? "" : "s"} to ${monthLabel(nextDate)}${skipped ? ` (${skipped} already existed)` : ""}`);
     refreshCurrentView();
   });
 
