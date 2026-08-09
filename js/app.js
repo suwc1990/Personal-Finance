@@ -315,11 +315,16 @@
 
   function populateFilterSelects() {
     const catSel = document.getElementById("filter-category");
+    const prevCat = catSel.value;
     catSel.innerHTML = `<option value="">All Categories</option>` +
       state.categories.map((c) => `<option value="${c.id}">${c.icon || ""} ${c.name}</option>`).join("");
+    catSel.value = prevCat;
+
     const accSel = document.getElementById("filter-account");
+    const prevAcc = accSel.value;
     accSel.innerHTML = `<option value="">All Payment Methods</option>` +
       state.accounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+    accSel.value = prevAcc;
   }
 
   function getFilteredTransactions() {
