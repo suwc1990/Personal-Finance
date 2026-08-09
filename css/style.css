@@ -177,6 +177,10 @@ body {
 .stat-card.expense { background: linear-gradient(135deg, #ff5c6c, #ff8a5c); }
 .stat-card.net { background: linear-gradient(135deg, #7c5cff, #5c8aff); }
 .stat-card.rate { background: linear-gradient(135deg, #ffb648, #ff8a5c); }
+.stat-card.variance-pos { background: linear-gradient(135deg, #7c5cff, #5c8aff); }
+.stat-card.variance-neg { background: linear-gradient(135deg, #ff5c6c, #ff8a5c); }
+
+.txn-summary { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
 
 /* ---------- Cards ---------- */
 .card {
