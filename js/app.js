@@ -43,7 +43,7 @@
     const cats = DEFAULT_CATEGORIES.map((c) => ({ id: uid(), ...c }));
     return {
       version: 1,
-      settings: { currency: "$", monthStart: "1", theme: "purple" },
+      settings: { currency: "฿", monthStart: "1", theme: "purple" },
       accounts: DEFAULT_PAYMENT_METHODS.map((name) => ({ id: uid(), name, balance: 0 })),
       categories: cats,
       budgets: [],
